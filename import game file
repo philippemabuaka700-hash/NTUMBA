@@ -1,0 +1,98 @@
+import pygame
+import random
+import sys
+
+pygame.init()
+WIDTH, HEIGHT = 600, 400
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Esquive les Météorites")
+
+clock = pygame.time.Clock()
+font = pygame.font.SysFont("Arial", 24)
+
+# Musique de fond
+pygame.mixer.music.load("background.mp3")
+pygame.mixer.music.play(-1)  # boucle infinie
+pygame.mixer.music.set_volume(0.5)
+
+# Sons
+meteor_sound = pygame.mixer.Sound("meteor.wav")
+gameover_sound = pygame.mixer.Sound("gameover.wav")
+
+# Joueur
+player_size = 40
+player = pygame.Rect(WIDTH//2, HEIGHT-60, player_size, player_size)
+
+# Météorites
+meteor_size = 30
+meteors = []
+meteor_speed = 3
+
+# Étoiles
+stars = [[random.randint(0, WIDTH), random.randint(0, HEIGHT)] for _ in range(100)]
+
+# Score
+score = 0
+game_over = False
+
+def draw_text(text, x, y, color=(255,255,255)):
+    label = font.render(text, True, color)
+    screen.blit(label, (x, y))
+
+while True:
+    screen.fill((0,0,30))
+
+    # Fond étoilé animé
+    for star in stars:
+        pygame.draw.circle(screen, (255,255,255), star, 1)
+        star[1] += 1
+        if star[1] > HEIGHT:
+            star[0] = random.randint(0, WIDTH)
+            star[1] = 0
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+    keys = pygame.key.get_pressed()
+    if not game_over:
+        if keys[pygame.K_LEFT] and player.left > 0:
+            player.move_ip(-5, 0)
+        if keys[pygame.K_RIGHT] and player.right < WIDTH:
+            player.move_ip(5, 0)
+
+        if random.randint(1, 20) == 1:
+            meteors.append(pygame.Rect(random.randint(0, WIDTH-meteor_size), 0, meteor_size, meteor_size))
+            meteor_sound.play()
+
+        for meteor in meteors[:]:
+            meteor.move_ip(0, meteor_speed)
+            if meteor.top > HEIGHT:
+                meteors.remove(meteor)
+                score += 1
+            if meteor.colliderect(player):
+                game_over = True
+                gameover_sound.play()
+
+        meteor_speed = 3 + score // 10
+
+    pygame.draw.rect(screen, (0,200,255), player)
+    for meteor in meteors:
+        pygame.draw.rect(screen, (200,50,50), meteor)
+
+    draw_text(f"Score: {score}", 10, 10)
+
+    if game_over:
+        draw_text("GAME OVER", WIDTH//2 - 80, HEIGHT//2, (255,0,0))
+        draw_text("Appuie sur R pour rejouer", WIDTH//2 - 140, HEIGHT//2 + 40, (255,255,255))
+        if keys[pygame.K_r]:
+            meteors.clear()
+            player.topleft = (WIDTH//2, HEIGHT-60)
+            score = 0
+            meteor_speed = 3
+            game_over = False
+
+    pygame.display.flip()
+    clock.tick(30)
+
